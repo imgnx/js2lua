@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+
+import re
+import sys
+
+
+MATH_REPLACEMENTS = {
+    "Math.abs": "math.abs",
+    "Math.sin": "math.sin",
+    "Math.cos": "math.cos",
+    "Math.tan": "math.tan",
+    "Math.floor": "math.floor",
+    "Math.ceil": "math.ceil",
+    "Math.sqrt": "math.sqrt",
+    "Math.pow": "math.pow",
+    "Math.min": "math.min",
+    "Math.max": "math.max",
+    "Math.PI": "math.pi",
+}
+
+
+def translate(js: str) -> str:
+    lua = js
+
+    lua = re.sub(r"\bconst\s+", "local ", lua)
+    lua = re.sub(r"\blet\s+", "local ", lua)
+    lua = re.sub(r"\bvar\s+", "local ", lua)
+
+    for js_name, lua_name in MATH_REPLACEMENTS.items():
+        lua = lua.replace(js_name, lua_name)
+
+    lua = re.sub(r"\bnull\b", "nil", lua)
+    lua = re.sub(r"\bundefined\b", "nil", lua)
+
+    lua = re.sub(r"//(.*)$", r"--\1", lua, flags=re.MULTILINE)
+
+    lua = re.sub(
+        r"function\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)\s*\{",
+        r"function \1(\2)",
+        lua,
+    )
+
+    lua = re.sub(r"if\s*\((.*?)\)\s*\{", r"if \1 then", lua)
+    lua = re.sub(r"\}\s*else\s+if\s*\((.*?)\)\s*\{", r"elseif \1 then", lua)
+    lua = re.sub(r"\}\s*else\s*\{", "else", lua)
+
+    lua = re.sub(
+        r"for\s*\(\s*local\s+([A-Za-z_$][\w$]*)\s*=\s*(.*?);\s*\1\s*<\s*(.*?);\s*\1\+\+\s*\)\s*\{",
+        r"for \1 = \2, \3 - 1 do",
+        lua,
+    )
+
+    lua = re.sub(
+        r"for\s*\(\s*local\s+([A-Za-z_$][\w$]*)\s*=\s*(.*?);\s*\1\s*<=\s*(.*?);\s*\1\+\+\s*\)\s*\{",
+        r"for \1 = \2, \3 do",
+        lua,
+    )
+
+    lua = lua.replace("&&", "and")
+    lua = lua.replace("||", "or")
+    lua = lua.replace("!==", "~=")
+    lua = lua.replace("!=", "~=")
+    lua = lua.replace("===", "==")
+
+    lua = re.sub(r"\bconsole\.log\s*\([^)]*\);?", "-- console.log removed", lua)
+
+    lua = re.sub(r";[ \t]*$", "", lua, flags=re.MULTILINE)
+
+    lua = re.sub(r"^\s*\}\s*$", "end", lua, flags=re.MULTILINE)
+
+    return lua.strip() + "\n"
+
+
+def main() -> int:
+    if len(sys.argv) > 1:
+        with open(sys.argv[1], "r", encoding="utf-8") as f:
+            js = f.read()
+    else:
+        js = sys.stdin.read()
+
+    sys.stdout.write(translate(js))
+    return 0
+
+
+if __name__ == "__main__":
+raise SystemExit(main())
