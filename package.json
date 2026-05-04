@@ -1,0 +1,11 @@
+{
+  "name": "js2lua",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "mocha \"test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "mocha": "^11.7.5"
+  }
+}

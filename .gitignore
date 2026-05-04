@@ -2,7 +2,10 @@
 .*
 !README.md
 !js2lua
+!package.json
+!package-lock.json
+!test/
+!test/**
 !.git*
 !requirements.txt
-
 
